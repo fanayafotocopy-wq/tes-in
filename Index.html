@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pre-Test Menggambar 2D Inventor - Mode Fokus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; user-select: none; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 1);
+        }
+        .correct-answer { background-color: #dcfce7 !important; border-color: #22c55e !important; }
+        .wrong-answer { background-color: #fee2e2 !important; border-color: #ef4444 !important; }
+        @media print { .no-print { display: none; } }
+        
+        /* Anti-Cheat Overlay */
+        #cheat-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 9999;
+            color: white;
+            text-align: center;
+            padding-top: 20%;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Anti-Cheat Overlay -->
+    <div id="cheat-overlay">
+        <h1 class="text-4xl font-bold mb-4">PELANGGARAN DETEKSI!</h1>
+        <p class="text-xl">Anda terdeteksi meninggalkan halaman ujian.<br>Ujian telah dihentikan otomatis untuk menjaga integritas.</p>
+        <button onclick="location.reload()" class="mt-8 bg-white text-black px-8 py-3 rounded-lg font-bold">Mulai Ulang</button>
+    </div>
+
+    <div id="app" class="w-full max-w-2xl">
+        <!-- Start Screen -->
+        <div id="start-screen" class="glass-card p-8 rounded-2xl shadow-xl text-center">
+            <div class="mb-6 inline-block p-4 bg-red-100 rounded-full">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m0 0v2m0-2h2m-2 0H10m11-3V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h14a2 2 0 002-2zm-9-5a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </div>
+            <h1 class="text-3xl font-bold text-slate-800 mb-4">Ujian Inventor 2D</h1>
+            <div class="bg-amber-50 border-l-4 border-amber-500 p-4 mb-6 text-left">
+                <p class="text-sm text-amber-800 font-bold uppercase mb-1">Peringatan Mode Fokus:</p>
+                <p class="text-xs text-amber-700">Aplikasi akan masuk ke mode layar penuh. Jika Anda keluar dari layar penuh atau pindah ke aplikasi lain, ujian akan dianggap gagal otomatis.</p>
+            </div>
+            
+            <div class="space-y-4 mb-8 text-left">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="input-nama" placeholder="Nama Anda..." class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Kelas / Jurusan</label>
+                    <input type="text" id="input-kelas" placeholder="Kelas..." class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+            </div>
+
+            <button onclick="quizApp.requestStart()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-10 rounded-xl transition w-full">
+                Masuk Mode Ujian & Mulai
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="glass-card p-8 rounded-2xl shadow-xl hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-xs text-slate-500">
+                    <span id="display-nama" class="font-bold"></span> | <span id="display-kelas"></span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="progress-text" class="text-xs font-bold text-blue-600">Soal 1 / 50</span>
+                    <div class="w-24 bg-slate-200 h-2 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="bg-blue-500 h-full transition-all duration-500" style="width: 2%"></div>
+                    </div>
+                </div>
+            </div>
+            <h2 id="question-text" class="text-xl font-semibold text-slate-800 mb-8">Memuat...</h2>
+            <div id="options-container" class="space-y-3"></div>
+            <div class="mt-8 pt-6 border-t border-slate-100 flex justify-between items-center">
+                <div id="feedback-hint" class="text-sm font-medium"></div>
+                <button id="next-btn" onclick="quizApp.nextQuestion()" class="hidden bg-slate-800 text-white font-semibold py-2 px-6 rounded-lg">Lanjut</button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="glass-card p-10 rounded-2xl shadow-xl text-center hidden">
+            <h2 class="text-3xl font-bold text-slate-800 mb-2">Ujian Selesai</h2>
+            <div class="bg-slate-100 p-4 rounded-xl my-4">
+                <p class="text-lg font-bold" id="res-nama"></p>
+                <p class="text-sm text-slate-600" id="res-kelas"></p>
+            </div>
+            <div class="my-6">
+                <span id="score-text" class="text-6xl font-extrabold text-blue-600">0</span>
+                <p class="text-xs text-slate-500 font-bold">SKOR AKHIR</p>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-green-50 p-3 rounded-lg"><p class="text-xs font-bold text-green-600">BENAR</p><p id="correct-count" class="text-xl font-bold text-green-700">0</p></div>
+                <div class="bg-red-50 p-3 rounded-lg"><p class="text-xs font-bold text-red-600">SALAH</p><p id="wrong-count" class="text-xl font-bold text-red-700">0</p></div>
+            </div>
+            
+            <div class="flex flex-col gap-3 no-print">
+                <button onclick="quizApp.sendEmail()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-xl flex items-center justify-center gap-2 shadow-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    Kirim Hasil ke Email Guru
+                </button>
+                <p class="text-[10px] text-slate-400">Tujuan: armiaarasyid123@gmail.com</p>
+                <button onclick="location.reload()" class="text-slate-500 text-sm font-medium hover:underline mt-4">Ulangi Tes</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { q: "Ekstensi file untuk part tunggal di Inventor adalah...", o: [".iam", ".ipt", ".idw", ".ipn"], c: 1 },
+            { q: "Shortcut default untuk membuat Line adalah...", o: ["L", "S", "G", "C"], c: 0 },
+            { q: "Constraint untuk membuat dua garis tegak lurus adalah...", o: ["Parallel", "Perpendicular", "Tangent", "Symmetric"], c: 1 },
+            { q: "Shortcut 'D' digunakan untuk...", o: ["Delete", "Draft", "General Dimension", "Distance"], c: 2 },
+            { q: "Constraint yang membuat dua lingkaran memiliki pusat yang sama adalah...", o: ["Concentric", "Coincident", "Collinear", "Equal"], c: 0 },
+            { q: "Garis yang digunakan sebagai referensi dan tidak diekstrusi disebut...", o: ["Solid Line", "Hidden Line", "Construction Line", "Object Line"], c: 2 },
+            { q: "Tool untuk membuat duplikasi objek secara melingkar adalah...", o: ["Rectangular Pattern", "Mirror", "Circular Pattern", "Offset"], c: 2 },
+            { q: "Tool untuk membulatkan sudut pada sketch 2D adalah...", o: ["Chamfer", "Fillet", "Round", "Bend"], c: 1 },
+            { q: "Shortcut untuk memulai sketch baru (Start 2D Sketch) adalah...", o: ["K", "S", "N", "Enter"], c: 1 },
+            { q: "Fungsi dari tool 'Trim' adalah...", o: ["Memperpanjang garis", "Memotong segmen garis", "Menggandakan garis", "Mengunci garis"], c: 1 },
+            { q: "Fungsi 'Offset' adalah membuat objek baru yang...", o: ["Tegak lurus", "Berjarak sama dari objek asli", "Berlawanan arah", "Lebih besar saja"], c: 1 },
+            { q: "Constraint 'Coincident' digunakan untuk...", o: ["Menghubungkan dua titik", "Membuat garis sejajar", "Membuat garis vertikal", "Menyamakan panjang"], c: 0 },
+            { q: "Shortcut default untuk 'Circle' adalah...", o: ["C", "Ctrl+C", "O", "R"], c: 2 },
+            { q: "Tool untuk membuat persegi panjang dari titik tengah adalah...", o: ["Two Point Rectangle", "Three Point Rectangle", "Two Point Center Rectangle", "Slot"], c: 2 },
+            { q: "Warna garis sketch yang sudah 'Fully Constrained' biasanya adalah...", o: ["Hijau", "Kuning", "Ungu/Biru Tua", "Merah"], c: 2 },
+            { q: "Constraint 'Collinear' digunakan untuk...", o: ["Dua lingkaran sama besar", "Dua garis berada di lintasan yang sama", "Dua titik bertemu", "Garis menjadi horizontal"], c: 1 },
+            { q: "Tool 'Extend' berfungsi untuk...", o: ["Memotong garis", "Memperpanjang garis sampai objek terdekat", "Membuat garis miring", "Menghapus garis"], c: 1 },
+            { q: "Shortcut untuk 'Project Geometry' adalah...", o: ["P", "J", "G", "F7"], c: 1 },
+            { q: "Fungsi 'Project Geometry' adalah...", o: ["Membuat lubang", "Mengambil referensi tepi dari face/sketch lain", "Mengubah warna garis", "Menghapus constraint"], c: 1 },
+            { q: "Constraint 'Equal' digunakan untuk...", o: ["Menyamakan ukuran objek", "Menyamakan posisi", "Menyamakan warna", "Membuat garis sejajar"], c: 0 },
+            { q: "Tombol F7 pada keyboard saat sketch berfungsi untuk...", o: ["Zoom All", "Slice Graphics (memotong pandangan)", "Finish Sketch", "Membuka Help"], c: 1 },
+            { q: "Tool untuk membuat cermin dari objek sketch adalah...", o: ["Copy", "Mirror", "Rotate", "Move"], c: 1 },
+            { q: "Default satuan panjang di Inventor dapat diubah di menu...", o: ["Tools > Document Settings", "File > Save As", "View > Appearance", "Sketch > Constraint"], c: 0 },
+            { q: "Tool 'Chamfer' pada sketch 2D menghasilkan sudut yang...", o: ["Melengkung", "Tumpul", "Miring/Terpotong datar", "Siku-siku"], c: 2 },
+            { q: "Pilihan 'Centerline' pada format sketch berguna untuk...", o: ["Garis sembunyi", "Sumbu rotasi (Revolve)", "Garis tepi", "Garis potong"], c: 1 },
+            { q: "Constraint 'Tangent' menghubungkan...", o: ["Dua garis sejajar", "Garis dan lingkaran agar bersinggungan", "Dua titik pusat", "Dua ujung garis"], c: 1 },
+            { q: "Untuk membatalkan perintah (Undo) shortcutnya adalah...", o: ["Ctrl+Z", "Ctrl+X", "Ctrl+U", "Esc"], c: 0 },
+            { q: "Tool 'Polygon' dapat ditemukan di bawah menu dropdown...", o: ["Line", "Circle", "Rectangle", "Arc"], c: 2 },
+            { q: "Berapa jumlah titik minimal untuk membuat 'Three Point Arc'?", o: ["1", "2", "3", "4"], c: 2 },
+            { q: "Constraint 'Horizontal' memaksa garis untuk sejajar dengan sumbu...", o: ["X", "Y", "Z", "Bebas"], c: 0 },
+            { q: "Fungsi 'Auto Dimension' pada sketch adalah...", o: ["Menghapus dimensi", "Memberikan dimensi otomatis untuk fully constrain", "Mengubah skala", "Mengecek error"], c: 1 },
+            { q: "Menu 'Show All Constraints' dapat diaktifkan dengan tombol...", o: ["F7", "F8", "F9", "F10"], c: 1 },
+            { q: "Menu 'Hide All Constraints' menggunakan tombol...", o: ["F7", "F8", "F9", "F10"], c: 2 },
+            { q: "Jika sketch berwarna hijau (default), artinya sketch tersebut...", o: ["Sudah benar", "Under Constrained (kurang ukuran/posisi)", "Error", "Sudah di-finish"], c: 1 },
+            { q: "Tool 'Split' pada sketch digunakan untuk...", o: ["Menggabungkan garis", "Membagi satu garis menjadi dua bagian", "Membuat salinan", "Mengubah dimensi"], c: 1 },
+            { q: "Untuk melihat seluruh objek di layar secara cepat, kita menggunakan...", o: ["Zoom In", "Zoom Out", "Zoom All", "Pan"], c: 2 },
+            { q: "Fungsi scroll mouse ditekan (klik tengah) dan digerakkan adalah...", o: ["Zoom", "Rotate", "Pan", "Select"], c: 2 },
+            { q: "Constraint 'Symmetric' memerlukan sebuah...", o: ["Titik pusat", "Garis sumbu (Mirror line)", "Lingkaran", "Dimensi"], c: 1 },
+            { q: "Tool 'Elipse' memerlukan input...", o: ["Hanya jari-jari", "Pusat dan dua sumbu (mayor/minor)", "Tiga titik tepi", "Sudut"], c: 1 },
+            { q: "Opsi 'Driven Dimension' ditandai dengan...", o: ["Warna merah", "Angka di dalam kurung ( )", "Tanda bintang *", "Garis bawah"], c: 1 },
+            { q: "Fungsi 'Driven Dimension' adalah...", o: ["Mengatur ukuran", "Hanya sebagai referensi/indikator ukuran", "Mengunci posisi", "Menghapus constraint"], c: 1 },
+            { q: "Untuk membuat slot baut, tool yang paling efisien adalah...", o: ["Line", "Circle", "Slot", "Spline"], c: 2 },
+            { q: "Tool 'Spline' digunakan untuk membuat garis yang...", o: ["Lurus", "Patah-patah", "Lengkung bebas/organik", "Tegak lurus"], c: 2 },
+            { q: "Untuk mengakhiri sesi menggambar 2D, kita klik...", o: ["Exit", "Finish Sketch", "Stop Draw", "Save"], c: 1 },
+            { q: "Shortcut 'Esc' pada keyboard berfungsi untuk...", o: ["Menghapus objek", "Membatalkan/keluar dari tool yang aktif", "Simpan file", "Keluar program"], c: 1 },
+            { q: "Tool 'Rotate' pada sketch memerlukan...", o: ["Hanya objek", "Objek dan titik pusat rotasi", "Objek dan garis sumbu", "Hanya sudut"], c: 1 },
+            { q: "Tool 'Move' pada sketch berfungsi untuk...", o: ["Menyalin objek", "Memindahkan posisi objek", "Mengubah ukuran", "Memutar objek"], c: 1 },
+            { q: "Opsi 'Copy' di dalam tool Mirror jika tidak dicentang maka...", o: ["Objek asli hilang", "Objek asli tetap ada", "Cermin tidak terjadi", "Error"], c: 0 },
+            { q: "Parameter 'Constraint Settings' mengatur...", o: ["Warna background", "Cara kerja inferensi constraint otomatis", "Kecepatan mouse", "Resolusi layar"], c: 1 },
+            { q: "Sebelum melakukan 'Extrude', sketch harus dipastikan...", o: ["Berwarna merah", "Berupa profil tertutup (Closed Loop)", "Sangat besar", "Tanpa dimensi"], c: 1 }
+        ];
+
+        const quizApp = {
+            questions: [],
+            currentIdx: 0,
+            score: 0,
+            isTestActive: false,
+            biodata: { nama: "", kelas: "" },
+
+            requestStart() {
+                const nama = document.getElementById('input-nama').value.trim();
+                const kelas = document.getElementById('input-kelas').value.trim();
+                if (!nama || !kelas) { alert("Biodata harus diisi!"); return; }
+                
+                this.biodata = { nama, kelas };
+                
+                // Minta Layar Penuh (Mode Fokus)
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().then(() => {
+                        this.startQuiz();
+                    }).catch(() => {
+                        alert("Mohon izinkan layar penuh untuk memulai ujian!");
+                    });
+                }
+            },
+
+            startQuiz() {
+                this.isTestActive = true;
+                this.questions = [...quizData].sort(() => Math.random() - 0.5);
+                this.currentIdx = 0;
+                this.score = 0;
+                
+                document.getElementById('display-nama').innerText = this.biodata.nama;
+                document.getElementById('display-kelas').innerText = this.biodata.kelas;
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                
+                this.loadQuestion();
+                this.setupAntiCheat();
+            },
+
+            setupAntiCheat() {
+                // Deteksi pindah tab
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden && this.isTestActive) {
+                        this.triggerCheat();
+                    }
+                });
+                // Deteksi keluar Fullscreen
+                document.addEventListener('fullscreenchange', () => {
+                    if (!document.fullscreenElement && this.isTestActive) {
+                        this.triggerCheat();
+                    }
+                });
+            },
+
+            triggerCheat() {
+                this.isTestActive = false;
+                document.getElementById('app').style.display = 'none';
+                document.getElementById('cheat-overlay').style.display = 'block';
+            },
+
+            loadQuestion() {
+                this.answered = false;
+                const q = this.questions[this.currentIdx];
+                document.getElementById('next-btn').classList.add('hidden');
+                document.getElementById('feedback-hint').innerText = "";
+                document.getElementById('progress-text').innerText = `Soal ${this.currentIdx + 1} / 50`;
+                document.getElementById('progress-bar').style.width = `${((this.currentIdx + 1) / 50) * 100}%`;
+                document.getElementById('question-text').innerText = q.q;
+                
+                const container = document.getElementById('options-container');
+                container.innerHTML = '';
+                q.o.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full text-left p-4 rounded-xl border-2 border-slate-200 transition hover:bg-slate-50";
+                    btn.innerHTML = `<span class="font-bold mr-2">${String.fromCharCode(65 + idx)}.</span> ${opt}`;
+                    btn.onclick = () => this.handleAnswer(idx, btn);
+                    container.appendChild(btn);
+                });
+            },
+
+            handleAnswer(idx, btn) {
+                if (this.answered) return;
+                this.answered = true;
+                const correct = this.questions[this.currentIdx].c;
+                if (idx === correct) {
+                    this.score++;
+                    btn.classList.add('correct-answer');
+                } else {
+                    btn.classList.add('wrong-answer');
+                    document.querySelectorAll('#options-container button')[correct].classList.add('correct-answer');
+                }
+                document.getElementById('next-btn').classList.remove('hidden');
+            },
+
+            nextQuestion() {
+                this.currentIdx++;
+                if (this.currentIdx < this.questions.length) {
+                    this.loadQuestion();
+                } else {
+                    this.finishQuiz();
+                }
+            },
+
+            finishQuiz() {
+                this.isTestActive = false;
+                if (document.exitFullscreen) document.exitFullscreen();
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+                
+                const finalScore = (this.score / this.questions.length) * 100;
+                document.getElementById('res-nama').innerText = this.biodata.nama;
+                document.getElementById('res-kelas').innerText = this.biodata.kelas;
+                document.getElementById('score-text').innerText = Math.round(finalScore);
+                document.getElementById('correct-count').innerText = this.score;
+                document.getElementById('wrong-count').innerText = 50 - this.score;
+            },
+
+            sendEmail() {
+                const mailTo = "armiaarasyid123@gmail.com";
+                const subject = `HASIL UJIAN INVENTOR - ${this.biodata.nama}`;
+                const body = `LAPORAN HASIL PRE-TEST INVENTOR 2D%0D%0A` +
+                             `----------------------------------%0D%0A` +
+                             `Nama Siswa : ${this.biodata.nama}%0D%0A` +
+                             `Kelas/Jur  : ${this.biodata.kelas}%0D%0A` +
+                             `----------------------------------%0D%0A` +
+                             `Benar      : ${this.score}%0D%0A` +
+                             `Salah      : ${50 - this.score}%0D%0A` +
+                             `SKOR AKHIR : ${Math.round((this.score/50)*100)}%0D%0A` +
+                             `----------------------------------%0D%0A` +
+                             `Dikirim via Sistem Ujian Fokus.`;
+
+                window.location.href = `mailto:${mailTo}?subject=${encodeURIComponent(subject)}&body=${body}`;
+            }
+        };
+    </script>
+</body>
+</html>
